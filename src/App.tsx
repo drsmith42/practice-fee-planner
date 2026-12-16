@@ -52,6 +52,22 @@ import { PersonalBudgetView } from './components/PersonalBudgetView';
 import { SnapshotBar } from './components/SnapshotBar';
 import { TopBar } from './components/TopBar';
 
+const STARTER_BANNER_DONE_KEY = 'pfpStarterImportDone';
+
+function isUntouchedTemplate(state: AppState): boolean {
+  return (
+    state.personalProfiles.length === 2 &&
+    state.personalProfiles[0]?.id === 'pers-baseline' &&
+    state.personalProfiles[0]?.updatedAt === '2026-01-01T12:00:00.000Z' &&
+    state.businessProfiles.length === 2 &&
+    state.businessProfiles[0]?.id === 'biz-baseline' &&
+    state.businessProfiles[0]?.updatedAt === '2026-01-01T12:00:00.000Z' &&
+    state.clientProfiles.length === 1 &&
+    state.clientProfiles[0]?.id === 'cp-sample' &&
+    state.comparisonSlots.length === 2
+  );
+}
+
 function formatSavedTime(ts: number): string {
   try {
     return new Date(ts).toLocaleTimeString([], {
@@ -81,7 +97,14 @@ export const App: React.FC = () => {
   const [warningDismissed, setWarningDismissed] = useState<boolean>(false);
   const [availableUpdate, setAvailableUpdate] = useState<AppVersionInfo | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState<boolean>(false);
-  const [starterBannerDismissed, setStarterBannerDismissed] = useState<boolean>(false);
+  const [starterBannerDismissed, setStarterBannerDismissed] = useState<boolean>(() => {
+    try {
+      if (localStorage.getItem(STARTER_BANNER_DONE_KEY) === '1') return true;
+    } catch {
+      // Ignore storage read errors
+    }
+    return !isUntouchedTemplate(initialState);
+  });
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const latestStateRef = useRef<AppState>(initialState);
@@ -128,8 +151,22 @@ export const App: React.FC = () => {
     }, 300);
   }, []);
 
+  const markStarterBannerDone = useCallback(() => {
+    setStarterBannerDismissed(true);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(STARTER_BANNER_DONE_KEY, '1');
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
   const commitState = useCallback(
-    (updater: AppState | ((prev: AppState) => AppState)) => {
+    (
+      updater: AppState | ((prev: AppState) => AppState),
+      opts?: { keepStarterBanner?: boolean }
+    ) => {
       const prev = latestStateRef.current;
       const base = typeof updater === 'function' ? updater(prev) : updater;
       if (base === prev) return;
@@ -142,6 +179,9 @@ export const App: React.FC = () => {
       setState(next);
       setLastSaveResult(res);
 
+      if (!opts?.keepStarterBanner) {
+        markStarterBannerDone();
+      }
       if (storageEnv.isEphemeral) {
         hasUnexportedEditsRef.current = true;
       }
@@ -149,7 +189,7 @@ export const App: React.FC = () => {
         scheduleLinkedFileWrite();
       }
     },
-    [storageEnv.isEphemeral, scheduleLinkedFileWrite]
+    [storageEnv.isEphemeral, scheduleLinkedFileWrite, markStarterBannerDone]
   );
 
   // Hydrate newer data from IndexedDB on mount (e.g., if localStorage was evicted)
@@ -424,12 +464,16 @@ export const App: React.FC = () => {
   const handleCloseGuide = () => {
     setGuideOpen(false);
     if (!latestStateRef.current.hasSeenOnboarding) {
-      commitState((prev) => ({ ...prev, hasSeenOnboarding: true }));
+      commitState((prev) => ({ ...prev, hasSeenOnboarding: true }), {
+        keepStarterBanner: true,
+      });
     }
   };
 
   const handleSelectTab = (tab: ActiveTab) => {
-    commitState((prev) => ({ ...prev, activeTab: tab }));
+    commitState((prev) => ({ ...prev, activeTab: tab }), {
+      keepStarterBanner: true,
+    });
   };
 
   const handleUpdatePersonal = (nextData: PersonalBudgetData) => {
@@ -826,7 +870,7 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {(state.lastSavedAt ?? 0) === 0 && !starterBannerDismissed && (
+      {!starterBannerDismissed && (
         <div className="starter-import-banner" role="region" aria-label="Load starter data file">
           <div className="storage-warning-inner">
             <div className="storage-warning-copy">
@@ -850,7 +894,7 @@ export const App: React.FC = () => {
                 type="button"
                 className="btn-banner-dismiss"
                 aria-label="Dismiss starter import banner"
-                onClick={() => setStarterBannerDismissed(true)}
+                onClick={markStarterBannerDone}
               >
                 <X size={15} aria-hidden="true" />
               </button>
