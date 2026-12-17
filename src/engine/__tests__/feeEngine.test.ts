@@ -33,6 +33,7 @@ import {
   checkForAppUpdate,
   isNewerBuild,
 } from '../../utils/updater';
+import { computeDropIndex, reorderList } from '../../utils/reorder';
 
 describe('Fee & Tax Calculation Engine (Reference Parity & Multi-Profile)', () => {
   const tax2026 = DEFAULT_TAX_TABLES['2026'];
@@ -716,5 +717,50 @@ describe('Hosted Auto-Updater', () => {
       throw new Error('Network error');
     });
     expect(offlineRes.status).toBe('offline');
+  });
+});
+
+describe('Table Row Reordering Helpers', () => {
+  it('moves items cleanly up or down and preserves immutability', () => {
+    const original = ['Rent', 'Utilities', 'Groceries', 'Transport'];
+
+    const down = reorderList(original, 0, 2);
+    expect(down).toEqual(['Utilities', 'Groceries', 'Rent', 'Transport']);
+    expect(original).toEqual(['Rent', 'Utilities', 'Groceries', 'Transport']);
+
+    const up = reorderList(original, 3, 1);
+    expect(up).toEqual(['Rent', 'Transport', 'Utilities', 'Groceries']);
+
+    expect(reorderList(original, 1, 1)).toEqual(original);
+    expect(reorderList(original, -1, 2)).toEqual(original);
+    expect(reorderList(original, 1, 99)).toEqual(original);
+  });
+
+  it('computes exact destination indices for before/after drops', () => {
+    const items = ['A', 'B', 'C', 'D'];
+
+    // Dragging 'A' (0) before 'C' (2) -> drops at index 1
+    expect(
+      reorderList(items, 0, computeDropIndex(0, 2, 'before'))
+    ).toEqual(['B', 'A', 'C', 'D']);
+
+    // Dragging 'A' (0) after 'C' (2) -> drops at index 2
+    expect(
+      reorderList(items, 0, computeDropIndex(0, 2, 'after'))
+    ).toEqual(['B', 'C', 'A', 'D']);
+
+    // Dragging 'D' (3) before 'B' (1) -> drops at index 1
+    expect(
+      reorderList(items, 3, computeDropIndex(3, 1, 'before'))
+    ).toEqual(['A', 'D', 'B', 'C']);
+
+    // Dragging 'D' (3) after 'B' (1) -> drops at index 2
+    expect(
+      reorderList(items, 3, computeDropIndex(3, 1, 'after'))
+    ).toEqual(['A', 'B', 'D', 'C']);
+
+    // Adjacent no-op drops stay put
+    expect(computeDropIndex(1, 2, 'before')).toBe(1);
+    expect(computeDropIndex(2, 1, 'after')).toBe(2);
   });
 });

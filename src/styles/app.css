@@ -279,6 +279,30 @@ button {
   background: #1b4332;
 }
 
+.btn-starter-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  color: #1b4332;
+  border: 1px solid #8ab89d;
+  border-radius: 6px;
+  padding: 6px 11px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.btn-starter-secondary:hover {
+  background: #f2f9f5;
+  border-color: #2d6a4f;
+}
+
+.drop-zone-active {
+  background: #d9eee2 !important;
+  outline: 2px dashed #1b4332;
+  outline-offset: -3px;
+}
+
 .btn-banner-dismiss {
   background: transparent;
   color: inherit;
@@ -1765,6 +1789,54 @@ button {
 .col-check {
   width: 52px;
   text-align: center !important;
+}
+
+.col-drag {
+  width: 34px;
+  padding: 4px !important;
+  text-align: center !important;
+}
+
+.drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 26px;
+  border-radius: 4px;
+  color: var(--faint);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.drag-handle:hover {
+  color: var(--ink);
+  background: var(--surface-alt);
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.drag-handle:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+  color: var(--blue);
+}
+
+.excel-table tr.row-dragging td {
+  opacity: 0.45;
+  background: var(--surface-tint);
+}
+
+.excel-table tr.row-drop-before td {
+  box-shadow: inset 0 3px 0 0 var(--blue);
+}
+
+.excel-table tr.row-drop-after td {
+  box-shadow: inset 0 -3px 0 0 var(--blue);
 }
 
 .col-name {

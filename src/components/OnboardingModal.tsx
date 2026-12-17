@@ -38,7 +38,7 @@ const STEPS = [
     summary:
       'In a traditional spreadsheet, Annual Rates, Subscriptions, and Monthly Expenses often share rows — so inserting a row in one table shifts the others.',
     bullets: [
-      'Every section now has its own separate table with its own "+ Add" button. Adding or deleting a row never disturbs any other table.',
+      'Every section now has its own separate table with its own "+ Add" button — adding, deleting, or dragging the ⋮⋮ handle to reorder rows never disturbs any other table.',
       'Want to test a temporary cut without deleting an expense? Simply uncheck its "Use" box on the left — your totals and Fee Calculator update instantly.',
       'Grouped categories expand with a small arrow (▸) to show their sub-items and auto-sum automatically.',
     ],
@@ -100,10 +100,14 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   onImportBackup,
 }) => {
   const [stepIdx, setStepIdx] = useState(0);
+  const [dragOverImport, setDragOverImport] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setDragOverImport(false);
+      return;
+    }
     setStepIdx(0);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -166,12 +170,32 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           <p className="modal-summary">{current.summary}</p>
 
           {stepIdx === 0 && onImportBackup && (
-            <div className="modal-import-callout">
+            <div
+              className={`modal-import-callout ${dragOverImport ? 'drop-zone-active' : ''}`}
+              onDragOver={(e) => {
+                if (e.dataTransfer?.types?.includes('Files')) {
+                  e.preventDefault();
+                  setDragOverImport(true);
+                }
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  setDragOverImport(false);
+                }
+              }}
+              onDrop={(e) => {
+                const file = e.dataTransfer?.files?.[0];
+                if (!file) return;
+                e.preventDefault();
+                setDragOverImport(false);
+                onImportBackup(file);
+              }}
+            >
               <div className="modal-import-text">
                 <strong>Have a starter or backup file?</strong>
                 <span>
-                  Load your saved budgets &amp; client roster in one click (stays 100% private in
-                  your browser).
+                  Click to pick your <code>.json</code> file or drag &amp; drop it right here —
+                  stays 100% private in your browser (or skip this to start fresh).
                 </span>
               </div>
               <button
@@ -180,13 +204,14 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 onClick={() => fileRef.current?.click()}
               >
                 <Upload size={14} aria-hidden="true" />
-                <span>Load My Data File (.json)</span>
+                <span>Load Data File (.json)</span>
               </button>
               <input
                 ref={fileRef}
                 type="file"
-                accept=".json,application/json"
-                style={{ display: 'none' }}
+                accept=".json,application/json,text/plain"
+                className="sr-only"
+                aria-label="Load starter or backup JSON file"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) {

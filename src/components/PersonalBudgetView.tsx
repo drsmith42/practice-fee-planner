@@ -3,6 +3,7 @@ import {
   ArrowRight,
   ChevronDown,
   ChevronRight,
+  GripVertical,
   Plus,
   Trash2,
 } from 'lucide-react';
@@ -16,6 +17,7 @@ import type {
   PersonalCategoryItem,
 } from '../engine/types';
 import { makeId } from '../utils/storage';
+import { useRowReorder } from '../utils/useRowReorder';
 import { Tooltip } from './Tooltip';
 
 interface PersonalBudgetViewProps {
@@ -49,6 +51,13 @@ export const PersonalBudgetView: React.FC<PersonalBudgetViewProps> = ({
   });
 
   const totals = getPersonalTotals(personal);
+  const { getRowClassName, getRowDropProps, getHandleProps } = useRowReorder();
+
+  const reorderCategories = (nextCategories: PersonalCategoryItem[]) =>
+    onChange({ ...personal, monthlyCategories: nextCategories });
+
+  const reorderAnnualBills = (nextBills: PersonalBudgetData['annualBills']) =>
+    onChange({ ...personal, annualBills: nextBills });
 
   const toggleExpand = (id: string) => {
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -185,7 +194,7 @@ export const PersonalBudgetView: React.FC<PersonalBudgetViewProps> = ({
               <Tooltip text="Monthly personal living expenses. Uncheck a box to test what-if cuts without deleting the row. Expand grouped categories to edit subcategories." />
             </h2>
             <p className="table-subtitle">
-              Add categories or subcategories freely — rows here never disturb your Annual Bills table below.
+              Add categories or subcategories freely — drag the ⋮⋮ handle to reorder rows. Changes here never disturb your Annual Bills table below.
             </p>
           </div>
           <button type="button" className="btn-outline-sm" onClick={addCategory}>
@@ -198,6 +207,7 @@ export const PersonalBudgetView: React.FC<PersonalBudgetViewProps> = ({
           <table className="excel-table">
             <thead>
               <tr>
+                <th className="col-drag" aria-label="Reorder row" />
                 <th className="col-check">
                   Use
                   <Tooltip text="Checked rows count toward your budget total. Uncheck to temporarily exclude an item." />
@@ -209,7 +219,7 @@ export const PersonalBudgetView: React.FC<PersonalBudgetViewProps> = ({
               </tr>
             </thead>
             <tbody>
-              {personal.monthlyCategories.map((cat) => {
+              {personal.monthlyCategories.map((cat, catIndex) => {
                 const hasSubs = cat.subItems.length > 0;
                 const isExpanded = Boolean(expandedIds[cat.id]);
                 const effectiveAmt = getPersonalCategoryEffectiveAmount(cat);
@@ -217,10 +227,38 @@ export const PersonalBudgetView: React.FC<PersonalBudgetViewProps> = ({
                   (sum, s) => sum + (s.included ? s.amount : 0),
                   0
                 );
+                const reorderSubItems = (nextSubItems: typeof cat.subItems) =>
+                  updateCategory(cat.id, (c) => ({ ...c, subItems: nextSubItems }));
 
                 return (
                   <React.Fragment key={cat.id}>
-                    <tr className={!cat.included ? 'row-excluded' : ''}>
+                    <tr
+                      className={[
+                        !cat.included ? 'row-excluded' : '',
+                        getRowClassName('pers-monthly', catIndex),
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      {...getRowDropProps(
+                        'pers-monthly',
+                        catIndex,
+                        personal.monthlyCategories,
+                        reorderCategories
+                      )}
+                    >
+                      <td className="col-drag">
+                        <span
+                          {...getHandleProps(
+                            'pers-monthly',
+                            catIndex,
+                            personal.monthlyCategories,
+                            reorderCategories,
+                            cat.name || 'category'
+                          )}
+                        >
+                          <GripVertical size={15} aria-hidden="true" />
+                        </span>
+                      </td>
                       <td className="col-check">
                         <input
                           type="checkbox"
@@ -339,13 +377,36 @@ export const PersonalBudgetView: React.FC<PersonalBudgetViewProps> = ({
 
                     {hasSubs &&
                       isExpanded &&
-                      cat.subItems.map((sub) => (
+                      cat.subItems.map((sub, subIndex) => (
                         <tr
                           key={sub.id}
-                          className={`sub-row ${
-                            !cat.included || !sub.included ? 'row-excluded' : ''
-                          }`}
+                          className={[
+                            'sub-row',
+                            !cat.included || !sub.included ? 'row-excluded' : '',
+                            getRowClassName(`pers-sub:${cat.id}`, subIndex),
+                          ]
+                            .filter(Boolean)
+                            .join(' ')}
+                          {...getRowDropProps(
+                            `pers-sub:${cat.id}`,
+                            subIndex,
+                            cat.subItems,
+                            reorderSubItems
+                          )}
                         >
+                          <td className="col-drag">
+                            <span
+                              {...getHandleProps(
+                                `pers-sub:${cat.id}`,
+                                subIndex,
+                                cat.subItems,
+                                reorderSubItems,
+                                sub.name || 'subcategory'
+                              )}
+                            >
+                              <GripVertical size={14} aria-hidden="true" />
+                            </span>
+                          </td>
                           <td className="col-check">
                             <input
                               type="checkbox"
@@ -453,7 +514,7 @@ export const PersonalBudgetView: React.FC<PersonalBudgetViewProps> = ({
             </tbody>
             <tfoot>
               <tr className="table-total-row">
-                <td colSpan={2}>Monthly Personal Categories Total</td>
+                <td colSpan={3}>Monthly Personal Categories Total</td>
                 <td className="col-amt num">
                   {formatCurrencyExact(totals.monthlyRegular)}
                 </td>
@@ -475,7 +536,7 @@ export const PersonalBudgetView: React.FC<PersonalBudgetViewProps> = ({
               <Tooltip text="Irregular once-a-year personal expenses (Vehicle Registration, Medical, Gifts, etc.). Each year's total is automatically divided by 12 and added to your monthly take-home need." />
             </h2>
             <p className="table-subtitle">
-              Entered as annual totals and smoothly averaged per month (÷ 12).
+              Entered as annual totals and smoothly averaged per month (÷ 12) — drag ⋮⋮ to reorder.
             </p>
           </div>
           <button type="button" className="btn-outline-sm" onClick={addAnnualBill}>
@@ -488,6 +549,7 @@ export const PersonalBudgetView: React.FC<PersonalBudgetViewProps> = ({
           <table className="excel-table">
             <thead>
               <tr>
+                <th className="col-drag" aria-label="Reorder row" />
                 <th className="col-check">Use</th>
                 <th className="col-name">Annual Bill</th>
                 <th className="col-amt">Annual ($)</th>
@@ -497,8 +559,35 @@ export const PersonalBudgetView: React.FC<PersonalBudgetViewProps> = ({
               </tr>
             </thead>
             <tbody>
-              {personal.annualBills.map((bill) => (
-                <tr key={bill.id} className={!bill.included ? 'row-excluded' : ''}>
+              {personal.annualBills.map((bill, billIndex) => (
+                <tr
+                  key={bill.id}
+                  className={[
+                    !bill.included ? 'row-excluded' : '',
+                    getRowClassName('pers-annual', billIndex),
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  {...getRowDropProps(
+                    'pers-annual',
+                    billIndex,
+                    personal.annualBills,
+                    reorderAnnualBills
+                  )}
+                >
+                  <td className="col-drag">
+                    <span
+                      {...getHandleProps(
+                        'pers-annual',
+                        billIndex,
+                        personal.annualBills,
+                        reorderAnnualBills,
+                        bill.name || 'annual bill'
+                      )}
+                    >
+                      <GripVertical size={15} aria-hidden="true" />
+                    </span>
+                  </td>
                   <td className="col-check">
                     <input
                       type="checkbox"
@@ -597,7 +686,7 @@ export const PersonalBudgetView: React.FC<PersonalBudgetViewProps> = ({
             </tbody>
             <tfoot>
               <tr className="table-total-row">
-                <td colSpan={2}>Annual Personal Bills Total</td>
+                <td colSpan={3}>Annual Personal Bills Total</td>
                 <td className="col-amt num">
                   {formatCurrencyExact(totals.annualBillsYearly)}/yr
                 </td>

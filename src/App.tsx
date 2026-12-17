@@ -106,6 +106,7 @@ export const App: React.FC = () => {
     return !isUntouchedTemplate(initialState);
   });
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [starterDragOver, setStarterDragOver] = useState<boolean>(false);
 
   const latestStateRef = useRef<AppState>(initialState);
   const fileHandleRef = useRef<WritableFileHandleLike | null>(null);
@@ -767,12 +768,21 @@ export const App: React.FC = () => {
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(String(reader.result)) as Record<string, unknown>;
+        const cleanText = String(reader.result).replace(/^\uFEFF/, '');
+        const parsed = JSON.parse(cleanText) as Record<string, unknown>;
         const validated = validateAppState(parsed, createInitialAppState());
         commitState({ ...validated, hasSeenOnboarding: true });
         hasUnexportedEditsRef.current = false;
         setGuideOpen(false);
-        showToast('Data loaded and saved automatically in this browser.');
+        const persNames = validated.personalProfiles.map((p) => p.name).join(', ');
+        const activeCp =
+          validated.clientProfiles.find(
+            (cp) => cp.id === validated.activeClientProfileId
+          ) ?? validated.clientProfiles[0];
+        const clientCount = activeCp?.clients.length ?? 0;
+        showToast(
+          `Loaded "${persNames}" (${validated.personalProfiles.length} Personal, ${validated.businessProfiles.length} Business, ${clientCount} clients) — saved automatically!`
+        );
       } catch {
         showToast('Could not read that file as a valid data or backup file.');
       }
@@ -871,14 +881,36 @@ export const App: React.FC = () => {
       )}
 
       {!starterBannerDismissed && (
-        <div className="starter-import-banner" role="region" aria-label="Load starter data file">
+        <div
+          className={`starter-import-banner ${starterDragOver ? 'drop-zone-active' : ''}`}
+          role="region"
+          aria-label="Load starter or backup data file"
+          onDragOver={(e) => {
+            if (e.dataTransfer?.types?.includes('Files')) {
+              e.preventDefault();
+              setStarterDragOver(true);
+            }
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setStarterDragOver(false);
+            }
+          }}
+          onDrop={(e) => {
+            const file = e.dataTransfer?.files?.[0];
+            if (!file) return;
+            e.preventDefault();
+            setStarterDragOver(false);
+            handleImportBackup(file);
+          }}
+        >
           <div className="storage-warning-inner">
             <div className="storage-warning-copy">
               <Upload size={16} aria-hidden="true" />
               <span>
-                <strong>First time opening this hosted dashboard?</strong> You are viewing sample
-                template budgets. Load your saved <code>.json</code> data file to restore your real
-                budgets &amp; client roster (100% private in your browser).
+                <strong>Sample template budgets loaded</strong> — start editing right away, or
+                load a saved <code>.json</code> file (click the button or drag &amp; drop it here;
+                stays 100% private on your computer).
               </span>
             </div>
             <div className="storage-warning-actions">
@@ -888,7 +920,14 @@ export const App: React.FC = () => {
                 onClick={() => starterFileInputRef.current?.click()}
               >
                 <Upload size={13} aria-hidden="true" />
-                <span>Load My Data File (.json)</span>
+                <span>Load Data File (.json)</span>
+              </button>
+              <button
+                type="button"
+                className="btn-starter-secondary"
+                onClick={markStarterBannerDone}
+              >
+                <span>Start with Template</span>
               </button>
               <button
                 type="button"
@@ -902,8 +941,9 @@ export const App: React.FC = () => {
             <input
               ref={starterFileInputRef}
               type="file"
-              accept=".json,application/json"
-              style={{ display: 'none' }}
+              accept=".json,application/json,text/plain"
+              className="sr-only"
+              aria-label="Choose .json data or backup file"
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 if (file) {

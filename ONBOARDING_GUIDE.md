@@ -7,10 +7,10 @@ Welcome! This dashboard brings together your **Personal Budget**, **Business Bud
 ## 1. Opening the App & One-Time Setup on Your Mac
 
 1. Double-click **`Open Financial Wellness Dashboard.webloc`** (or bookmark **`https://drsmith42.github.io/practice-fee-planner/`** in **Safari** or **Google Chrome**).
-2. **First visit only — load your private data:**
-   - When the app opens for the first time, click **`Load My Data File (.json)`** inside the green banner or Welcome window.
-   - Select your starter `.json` data file from your downloaded Google Drive folder.
-3. Your budgets, client roster, and tabs are immediately loaded and saved permanently inside your browser on this Mac. **Zero financial data is ever sent to any server** — everything stays strictly on your computer.
+2. **Choose how to start (first visit only):**
+   - **If you have a starter or backup `.json` file:** Click **`Load Data File (.json)`** (or drag and drop your `.json` file directly onto the green banner or Welcome box) and select your file. All of your budgets, profiles, and client roster load immediately and save automatically inside your browser.
+   - **If you are trying it out fresh:** Just click **`Start with Template`** (or edit any sample row) — no `.json` file is needed! Your browser automatically saves everything you type locally on your computer.
+3. **Zero financial data is ever sent to any server** — everything stays strictly in your browser on your computer.
 
 > **Tip:** To re-open the interactive 5-step tour inside the app anytime, click **`? Guide`** in the top-right corner.
 
@@ -35,8 +35,9 @@ Instead of keeping every budget table on one crowded sheet where adding a row pu
 | **Personal Budget** | Monthly Personal Expenses + Annual Personal Bills (`÷ 12`) | Independent tables where adding or removing rows never shifts other sections. Feeds straight into Step 1 *"Take-home you need each month"*. |
 | **Business Budget** | 4 independent cost tables + Card Processing Fee `%` | *(1) Annual Rates (`÷ 12`)*, *(2) Monthly Subscriptions*, *(3) Trainings, Travel & Supplies (`÷ 12`)*, *(4) Fixed & Variable Monthly Expenses*, plus scalable card processing `%`. |
 
-### Working Like Excel
+### Working Like Excel (Plus Drag-and-Drop Reordering)
 - **Click any cell to edit**: Click directly into any category name, dollar amount, or note to type. Press `Tab` to move across cells.
+- **Drag rows to rearrange them**: Grab the **`⋮⋮`** handle on the left edge of any row to drag and reorder categories, subcategories, annual bills, subscriptions, or expenses cleanly within their own table (or focus the `⋮⋮` handle and press `↑` / `↓`). Your new row order saves automatically!
 - **Add or remove rows safely**: Use **`+ Add Category`**, **`+ Sub`**, **`+ Add Annual Bill`**, or **`+ Add Subscription`** inside any table.
 - **Test "what-if" cuts without deleting**: Uncheck the **`Use`** box on the left side of any row to temporarily exclude that expense and immediately see the impact on your fees. Check it again to bring it back.
 

@@ -3,6 +3,7 @@ import {
   ArrowRight,
   ChevronDown,
   ChevronRight,
+  GripVertical,
   Plus,
   Trash2,
 } from 'lucide-react';
@@ -12,6 +13,7 @@ import {
 } from '../engine/budgetTotals';
 import type { AnnualRateItem, BusinessBudgetData } from '../engine/types';
 import { makeId } from '../utils/storage';
+import { useRowReorder } from '../utils/useRowReorder';
 import { Tooltip } from './Tooltip';
 
 interface BusinessBudgetViewProps {
@@ -45,6 +47,19 @@ export const BusinessBudgetView: React.FC<BusinessBudgetViewProps> = ({
   });
 
   const totals = getBusinessTotals(business);
+  const { getRowClassName, getRowDropProps, getHandleProps } = useRowReorder();
+
+  const reorderRates = (nextRates: AnnualRateItem[]) =>
+    onChange({ ...business, annualRates: nextRates });
+
+  const reorderSubs = (nextSubs: BusinessBudgetData['subscriptions']) =>
+    onChange({ ...business, subscriptions: nextSubs });
+
+  const reorderTrainings = (nextItems: BusinessBudgetData['trainingsTravelSupplies']) =>
+    onChange({ ...business, trainingsTravelSupplies: nextItems });
+
+  const reorderDirect = (nextDirect: BusinessBudgetData['directExpenses']) =>
+    onChange({ ...business, directExpenses: nextDirect });
 
   const scrollToSection = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -215,7 +230,7 @@ export const BusinessBudgetView: React.FC<BusinessBudgetViewProps> = ({
               <Tooltip text="Annual and biannual practice renewals. Grouped sections expand to show each renewal. Each included item is divided by 12 into monthly practice costs." />
             </h2>
             <p className="table-subtitle">
-              Add or delete annual renewals without shifting any other business expense table.
+              Add, delete, or drag ⋮⋮ to reorder annual renewals without shifting any other business expense table.
             </p>
           </div>
           <button type="button" className="btn-outline-sm" onClick={addAnnualRate}>
@@ -228,6 +243,7 @@ export const BusinessBudgetView: React.FC<BusinessBudgetViewProps> = ({
           <table className="excel-table">
             <thead>
               <tr>
+                <th className="col-drag" aria-label="Reorder row" />
                 <th className="col-check">Use</th>
                 <th className="col-name">Renewal / Group</th>
                 <th className="col-amt">Annual ($)</th>
@@ -237,7 +253,7 @@ export const BusinessBudgetView: React.FC<BusinessBudgetViewProps> = ({
               </tr>
             </thead>
             <tbody>
-              {business.annualRates.map((rate) => {
+              {business.annualRates.map((rate, rateIndex) => {
                 const hasSubs = rate.subItems.length > 0;
                 const isExpanded = Boolean(expandedRateIds[rate.id]);
                 const effYearly = getAnnualRateEffectiveYearly(rate);
@@ -245,10 +261,38 @@ export const BusinessBudgetView: React.FC<BusinessBudgetViewProps> = ({
                   (sum, s) => sum + (s.included ? s.annualAmount : 0),
                   0
                 );
+                const reorderRateSubs = (nextSubItems: typeof rate.subItems) =>
+                  updateAnnualRate(rate.id, (r) => ({ ...r, subItems: nextSubItems }));
 
                 return (
                   <React.Fragment key={rate.id}>
-                    <tr className={!rate.included ? 'row-excluded' : ''}>
+                    <tr
+                      className={[
+                        !rate.included ? 'row-excluded' : '',
+                        getRowClassName('biz-rates', rateIndex),
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      {...getRowDropProps(
+                        'biz-rates',
+                        rateIndex,
+                        business.annualRates,
+                        reorderRates
+                      )}
+                    >
+                      <td className="col-drag">
+                        <span
+                          {...getHandleProps(
+                            'biz-rates',
+                            rateIndex,
+                            business.annualRates,
+                            reorderRates,
+                            rate.name || 'annual rate'
+                          )}
+                        >
+                          <GripVertical size={15} aria-hidden="true" />
+                        </span>
+                      </td>
                       <td className="col-check">
                         <input
                           type="checkbox"
@@ -379,13 +423,36 @@ export const BusinessBudgetView: React.FC<BusinessBudgetViewProps> = ({
 
                     {hasSubs &&
                       isExpanded &&
-                      rate.subItems.map((sub) => (
+                      rate.subItems.map((sub, subIndex) => (
                         <tr
                           key={sub.id}
-                          className={`sub-row ${
-                            !rate.included || !sub.included ? 'row-excluded' : ''
-                          }`}
+                          className={[
+                            'sub-row',
+                            !rate.included || !sub.included ? 'row-excluded' : '',
+                            getRowClassName(`biz-rate-sub:${rate.id}`, subIndex),
+                          ]
+                            .filter(Boolean)
+                            .join(' ')}
+                          {...getRowDropProps(
+                            `biz-rate-sub:${rate.id}`,
+                            subIndex,
+                            rate.subItems,
+                            reorderRateSubs
+                          )}
                         >
+                          <td className="col-drag">
+                            <span
+                              {...getHandleProps(
+                                `biz-rate-sub:${rate.id}`,
+                                subIndex,
+                                rate.subItems,
+                                reorderRateSubs,
+                                sub.name || 'sub-item'
+                              )}
+                            >
+                              <GripVertical size={14} aria-hidden="true" />
+                            </span>
+                          </td>
                           <td className="col-check">
                             <input
                               type="checkbox"
@@ -503,7 +570,7 @@ export const BusinessBudgetView: React.FC<BusinessBudgetViewProps> = ({
             </tbody>
             <tfoot>
               <tr className="table-total-row">
-                <td colSpan={2}>Annual &amp; Biannual Rates Total</td>
+                <td colSpan={3}>Annual &amp; Biannual Rates Total</td>
                 <td className="col-amt num">{fmtCurrency(totals.annualRatesYearly)}/yr</td>
                 <td className="col-amt-readonly num">
                   {fmtCurrency(totals.annualRatesMonthly)}/mo
@@ -528,7 +595,7 @@ export const BusinessBudgetView: React.FC<BusinessBudgetViewProps> = ({
               <Tooltip text="Monthly Subscriptions (EHR, Email, Bookkeeping, Internet, etc.)." />
             </h2>
             <p className="table-subtitle">
-              Recurring monthly software, memberships, and utilities.
+              Recurring monthly software, memberships, and utilities — drag ⋮⋮ to reorder.
             </p>
           </div>
           <button type="button" className="btn-outline-sm" onClick={addSubscription}>
@@ -541,6 +608,7 @@ export const BusinessBudgetView: React.FC<BusinessBudgetViewProps> = ({
           <table className="excel-table">
             <thead>
               <tr>
+                <th className="col-drag" aria-label="Reorder row" />
                 <th className="col-check">Use</th>
                 <th className="col-name">Subscription</th>
                 <th className="col-amt">Monthly ($)</th>
@@ -549,8 +617,35 @@ export const BusinessBudgetView: React.FC<BusinessBudgetViewProps> = ({
               </tr>
             </thead>
             <tbody>
-              {business.subscriptions.map((sub) => (
-                <tr key={sub.id} className={!sub.included ? 'row-excluded' : ''}>
+              {business.subscriptions.map((sub, subIndex) => (
+                <tr
+                  key={sub.id}
+                  className={[
+                    !sub.included ? 'row-excluded' : '',
+                    getRowClassName('biz-subs', subIndex),
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  {...getRowDropProps(
+                    'biz-subs',
+                    subIndex,
+                    business.subscriptions,
+                    reorderSubs
+                  )}
+                >
+                  <td className="col-drag">
+                    <span
+                      {...getHandleProps(
+                        'biz-subs',
+                        subIndex,
+                        business.subscriptions,
+                        reorderSubs,
+                        sub.name || 'subscription'
+                      )}
+                    >
+                      <GripVertical size={15} aria-hidden="true" />
+                    </span>
+                  </td>
                   <td className="col-check">
                     <input
                       type="checkbox"
@@ -648,7 +743,7 @@ export const BusinessBudgetView: React.FC<BusinessBudgetViewProps> = ({
             </tbody>
             <tfoot>
               <tr className="table-total-row">
-                <td colSpan={2}>Monthly Subscriptions Total</td>
+                <td colSpan={3}>Monthly Subscriptions Total</td>
                 <td className="col-amt num">{fmtCurrency(totals.subscriptionsMonthly)}/mo</td>
                 <td colSpan={2} />
               </tr>
@@ -670,7 +765,7 @@ export const BusinessBudgetView: React.FC<BusinessBudgetViewProps> = ({
               <Tooltip text="Annual CE, travel, and supply budgets ($2,400/yr = $200/mo in template). Annual allowances are automatically divided by 12." />
             </h2>
             <p className="table-subtitle">
-              Annual CE, travel, and clinical supply budgets averaged monthly (÷ 12).
+              Annual CE, travel, and clinical supply budgets averaged monthly (÷ 12) — drag ⋮⋮ to reorder.
             </p>
           </div>
           <button type="button" className="btn-outline-sm" onClick={addTrainingItem}>
@@ -683,6 +778,7 @@ export const BusinessBudgetView: React.FC<BusinessBudgetViewProps> = ({
           <table className="excel-table">
             <thead>
               <tr>
+                <th className="col-drag" aria-label="Reorder row" />
                 <th className="col-check">Use</th>
                 <th className="col-name">Item</th>
                 <th className="col-amt">Annual ($)</th>
@@ -692,8 +788,35 @@ export const BusinessBudgetView: React.FC<BusinessBudgetViewProps> = ({
               </tr>
             </thead>
             <tbody>
-              {business.trainingsTravelSupplies.map((item) => (
-                <tr key={item.id} className={!item.included ? 'row-excluded' : ''}>
+              {business.trainingsTravelSupplies.map((item, itemIndex) => (
+                <tr
+                  key={item.id}
+                  className={[
+                    !item.included ? 'row-excluded' : '',
+                    getRowClassName('biz-trainings', itemIndex),
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  {...getRowDropProps(
+                    'biz-trainings',
+                    itemIndex,
+                    business.trainingsTravelSupplies,
+                    reorderTrainings
+                  )}
+                >
+                  <td className="col-drag">
+                    <span
+                      {...getHandleProps(
+                        'biz-trainings',
+                        itemIndex,
+                        business.trainingsTravelSupplies,
+                        reorderTrainings,
+                        item.name || 'item'
+                      )}
+                    >
+                      <GripVertical size={15} aria-hidden="true" />
+                    </span>
+                  </td>
                   <td className="col-check">
                     <input
                       type="checkbox"
@@ -794,7 +917,7 @@ export const BusinessBudgetView: React.FC<BusinessBudgetViewProps> = ({
             </tbody>
             <tfoot>
               <tr className="table-total-row">
-                <td colSpan={2}>Trainings, Travel &amp; Supplies Total</td>
+                <td colSpan={3}>Trainings, Travel &amp; Supplies Total</td>
                 <td className="col-amt num">{fmtCurrency(totals.trainingsYearly)}/yr</td>
                 <td className="col-amt-readonly num">
                   {fmtCurrency(totals.trainingsMonthly)}/mo
@@ -819,7 +942,7 @@ export const BusinessBudgetView: React.FC<BusinessBudgetViewProps> = ({
               <Tooltip text="Direct monthly practice expenses (Office Rental, Clinical Consultation, Business Phone, etc.). Linked rows from Tables 1–3 roll in automatically below." />
             </h2>
             <p className="table-subtitle">
-              Direct monthly costs plus automatic rollups from Tables 1–3 above.
+              Direct monthly costs (drag ⋮⋮ to reorder) plus automatic rollups from Tables 1–3 above.
             </p>
           </div>
           <div className="head-btn-pair">
@@ -846,6 +969,7 @@ export const BusinessBudgetView: React.FC<BusinessBudgetViewProps> = ({
           <table className="excel-table">
             <thead>
               <tr>
+                <th className="col-drag" aria-label="Reorder row" />
                 <th className="col-check">Use</th>
                 <th className="col-name">Expense Item</th>
                 <th className="col-type">Type</th>
@@ -855,8 +979,35 @@ export const BusinessBudgetView: React.FC<BusinessBudgetViewProps> = ({
               </tr>
             </thead>
             <tbody>
-              {business.directExpenses.map((item) => (
-                <tr key={item.id} className={!item.included ? 'row-excluded' : ''}>
+              {business.directExpenses.map((item, itemIndex) => (
+                <tr
+                  key={item.id}
+                  className={[
+                    !item.included ? 'row-excluded' : '',
+                    getRowClassName('biz-direct', itemIndex),
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  {...getRowDropProps(
+                    'biz-direct',
+                    itemIndex,
+                    business.directExpenses,
+                    reorderDirect
+                  )}
+                >
+                  <td className="col-drag">
+                    <span
+                      {...getHandleProps(
+                        'biz-direct',
+                        itemIndex,
+                        business.directExpenses,
+                        reorderDirect,
+                        item.name || 'expense'
+                      )}
+                    >
+                      <GripVertical size={15} aria-hidden="true" />
+                    </span>
+                  </td>
                   <td className="col-check">
                     <input
                       type="checkbox"
@@ -974,6 +1125,7 @@ export const BusinessBudgetView: React.FC<BusinessBudgetViewProps> = ({
 
               {/* Linked Rollups from Tables 1-3 */}
               <tr className="rollup-link-row">
+                <td className="col-drag" />
                 <td className="col-check">Auto</td>
                 <td className="col-name">
                   <button
@@ -991,6 +1143,7 @@ export const BusinessBudgetView: React.FC<BusinessBudgetViewProps> = ({
                 </td>
               </tr>
               <tr className="rollup-link-row">
+                <td className="col-drag" />
                 <td className="col-check">Auto</td>
                 <td className="col-name">
                   <button
@@ -1008,6 +1161,7 @@ export const BusinessBudgetView: React.FC<BusinessBudgetViewProps> = ({
                 </td>
               </tr>
               <tr className="rollup-link-row">
+                <td className="col-drag" />
                 <td className="col-check">Auto</td>
                 <td className="col-name">
                   <button
@@ -1027,7 +1181,7 @@ export const BusinessBudgetView: React.FC<BusinessBudgetViewProps> = ({
             </tbody>
             <tfoot>
               <tr className="table-total-row">
-                <td colSpan={3}>Total Monthly Practice Costs (Before Card Fees)</td>
+                <td colSpan={4}>Total Monthly Practice Costs (Before Card Fees)</td>
                 <td className="col-amt num">
                   {fmtCurrency(totals.totalMonthlyPracticeCosts)}/mo
                 </td>

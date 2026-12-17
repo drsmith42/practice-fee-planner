@@ -10,10 +10,10 @@ const pkg = JSON.parse(
   fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8')
 ) as { version?: string };
 
-const appVersion = pkg.version || '2.2.0';
+const appVersion = pkg.version || '2.3.0';
 const buildId = new Date().toISOString();
 const releaseNotes =
-  'Hosted auto-updating edition with permanent Safari & Chrome autosave';
+  'Added drag-and-drop row reordering in budgets and easier .json file loading';
 
 function writeVersionManifestPlugin(): Plugin {
   return {

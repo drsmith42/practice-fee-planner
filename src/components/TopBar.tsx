@@ -307,8 +307,9 @@ export const TopBar: React.FC<TopBarProps> = ({
             <input
               ref={fileRef}
               type="file"
-              accept=".json,application/json"
-              style={{ display: 'none' }}
+              accept=".json,application/json,text/plain"
+              className="sr-only"
+              aria-label="Restore from backup JSON file"
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 if (file) {
