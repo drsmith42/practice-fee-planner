@@ -24,6 +24,7 @@ import {
   createBusinessProfile,
   createPersonalProfile,
   detectStorageEnvironment,
+  getSaveShortcutLabel,
   loadAppState,
   saveAppState,
   validateAppState,
@@ -762,5 +763,46 @@ describe('Table Row Reordering Helpers', () => {
     // Adjacent no-op drops stay put
     expect(computeDropIndex(1, 2, 'before')).toBe(1);
     expect(computeDropIndex(2, 1, 'after')).toBe(2);
+  });
+});
+
+describe('Cross-Platform Shortcut & Browser Detection', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('returns OS-appropriate save shortcut and recognizes Windows/Chromium browsers as persistent', () => {
+    const ls = new MemoryWebStorage();
+    vi.stubGlobal('localStorage', ls);
+    vi.stubGlobal('window', {
+      location: { protocol: 'https:' },
+      isSecureContext: true,
+    });
+
+    vi.stubGlobal('navigator', {
+      platform: 'MacIntel',
+      userAgent:
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    });
+    expect(getSaveShortcutLabel()).toBe('⌘S');
+    expect(detectStorageEnvironment().isSafari).toBe(false);
+    expect(detectStorageEnvironment().isEphemeral).toBe(false);
+
+    const winUas = [
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0',
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Vivaldi/7.0',
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Brave Chrome/131.0.0.0 Safari/537.36',
+    ];
+    for (const ua of winUas) {
+      vi.stubGlobal('navigator', {
+        platform: 'Win32',
+        userAgent: ua,
+      });
+      expect(getSaveShortcutLabel()).toBe('Ctrl+S');
+      const env = detectStorageEnvironment();
+      expect(env.isSafari).toBe(false);
+      expect(env.isEphemeral).toBe(false);
+    }
   });
 });

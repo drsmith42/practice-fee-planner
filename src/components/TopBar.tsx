@@ -13,6 +13,7 @@ import {
   Upload,
 } from 'lucide-react';
 import type { ActiveTab } from '../engine/types';
+import { getSaveShortcutLabel } from '../utils/storage';
 
 interface TopBarProps {
   activeTab: ActiveTab;
@@ -59,6 +60,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   const [confirmReset, setConfirmReset] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const shortcut = getSaveShortcutLabel();
 
   useEffect(() => {
     if (!menuOpen) {
@@ -92,8 +94,8 @@ export const TopBar: React.FC<TopBarProps> = ({
             onClick={onManualSave}
             title={
               saveStatusKind === 'warn'
-                ? 'Safari limits local-file storage — use the hosted link, Chrome, or click Backup (⌘S) to save to disk'
-                : 'Click to save immediately (or press ⌘S / Ctrl+S)'
+                ? `Safari limits local-file storage — use the hosted link, Chrome, or click Backup (${shortcut}) to save to disk`
+                : `Click to save immediately (or press ${shortcut})`
             }
           >
             {saveStatusKind === 'file' ? (
@@ -169,7 +171,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                       >
                         <HardDrive size={14} aria-hidden="true" />
                         <div>
-                          <div>Link Auto-Save File (Mac Disk)</div>
+                          <div>Link Auto-Save File (Local Disk)</div>
                           <small>Auto-write every change to a .json file</small>
                         </div>
                       </button>
@@ -221,7 +223,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   <Download size={14} aria-hidden="true" />
                   <div>
                     <div>Download Backup (.json)</div>
-                    <small>Save a copy of all versions &amp; clients (⌘S)</small>
+                    <small>Save a copy of all versions &amp; clients ({shortcut})</small>
                   </div>
                 </button>
                 <button

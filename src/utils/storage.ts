@@ -100,6 +100,22 @@ export function createBusinessProfile(name: string, data: BusinessBudgetData): B
   };
 }
 
+export function isApplePlatform(): boolean {
+  try {
+    if (typeof navigator !== 'undefined') {
+      const target = `${navigator.platform || ''} ${navigator.userAgent || ''}`;
+      return /Mac|iPhone|iPad|iPod/i.test(target);
+    }
+  } catch {
+    // Ignore restricted navigator checks
+  }
+  return false;
+}
+
+export function getSaveShortcutLabel(): string {
+  return isApplePlatform() ? '⌘S' : 'Ctrl+S';
+}
+
 export function detectStorageEnvironment(): StorageEnvironment {
   let isFileProtocol = false;
   let isSafari = false;
@@ -122,7 +138,7 @@ export function detectStorageEnvironment(): StorageEnvironment {
       const ua = navigator.userAgent || '';
       isSafari =
         /Safari/i.test(ua) &&
-        !/(Chrome|Chromium|CriOS|Edg|EdgiOS|OPR|Firefox|FxiOS|Brave)/i.test(ua);
+        !/(Chrome|Chromium|CriOS|Edg|EdgiOS|OPR|Firefox|FxiOS|Brave|Vivaldi|Arc|SamsungBrowser)/i.test(ua);
     }
   } catch {
     // Ignore restricted navigator errors

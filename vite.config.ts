@@ -10,10 +10,10 @@ const pkg = JSON.parse(
   fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8')
 ) as { version?: string };
 
-const appVersion = pkg.version || '2.3.0';
+const appVersion = pkg.version || '2.4.0';
 const buildId = new Date().toISOString();
 const releaseNotes =
-  'Added drag-and-drop row reordering in budgets and easier .json file loading';
+  'Cross-platform Windows & Mac polish, Chrome/Edge/Brave/Arc desktop install support, and OS-aware shortcuts';
 
 function writeVersionManifestPlugin(): Plugin {
   return {

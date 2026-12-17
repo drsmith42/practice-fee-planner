@@ -84,10 +84,10 @@ const STEPS = [
     title: 'Private Saving, Automatic Updates & 2026 / 2027 Taxes',
     icon: ShieldCheck,
     summary:
-      'Everything runs privately in your browser — zero financial numbers are ever uploaded to any server. When opened from the hosted web link, your budgets save permanently on your Mac in both Safari and Chrome, and updates arrive automatically.',
+      'Everything runs privately in your browser — zero financial numbers are ever uploaded to any server. When opened from the hosted web link, your budgets save permanently on your computer (Windows or Mac) in Chrome, Edge, Brave, Arc, Safari, or Firefox, and updates arrive automatically.',
     bullets: [
       'If a new version publishes while this tab is open, a banner offers a 1-click Refresh to Update (without touching your saved budgets). You can also click Backup → Check for Updates anytime.',
-      'Press ⌘S (or click Backup → Download Backup (.json)) anytime to save a portable copy of your budgets & clients, or restore a .json file from Backup → Restore from Backup File.',
+      'Press ⌘S (Mac) or Ctrl+S (Windows) — or click Backup → Download Backup (.json) — anytime to save a portable copy, or use Backup → Link Auto-Save File (Local Disk) in Chrome, Edge, or Arc to write straight to a .json file.',
       'Tax math uses 2026 Single-filer Federal + California rates (including self-employment tax & 20% QBI deduction), with a Step 4 "2027 (Ready)" switch for 2027 tables.',
     ],
     tip: 'You can reopen this tutorial anytime by clicking "Guide" in the top-right corner.',

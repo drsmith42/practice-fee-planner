@@ -1,0 +1,18 @@
+{
+  "name": "Financial Wellness & Fee Calculator",
+  "short_name": "Fee Planner",
+  "description": "Private, local-first fee calculator and budget planner for therapists.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e8e6e1",
+  "theme_color": "#1f1d1a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

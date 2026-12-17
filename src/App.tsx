@@ -25,6 +25,7 @@ import {
   createBusinessProfile,
   createPersonalProfile,
   detectStorageEnvironment,
+  getSaveShortcutLabel,
   loadAppState,
   loadStateFromIndexedDB,
   makeId,
@@ -385,8 +386,9 @@ export const App: React.FC = () => {
       return;
     }
 
+    const shortcut = getSaveShortcutLabel();
     if (storageEnv.isEphemeral) {
-      showToast('Saved for this tab only (Safari local file) — use Backup or ⌘S to download.');
+      showToast(`Saved for this tab only (Safari local file) — use Backup or ${shortcut} to download.`);
     } else if (res.ok) {
       showToast('All profiles and budgets saved.');
     } else {
@@ -452,7 +454,7 @@ export const App: React.FC = () => {
     fileHandleRef.current = null;
     setLinkedFileName(null);
     setFileWriteOk(true);
-    showToast('Unlinked Mac disk file (browser autosave stays active).');
+    showToast('Unlinked local disk file (browser autosave stays active).');
   }, [showToast]);
 
   const editingPersonal =
@@ -964,9 +966,10 @@ export const App: React.FC = () => {
               <span>
                 <strong>Safari local-file heads-up:</strong> macOS Safari clears edits from local{' '}
                 <code>file://</code> pages when you close or switch away to a new window. For
-                automatic permanent saving on your Mac, open <code>index.html</code> in{' '}
-                <strong>Google Chrome</strong>, or click <strong>Download Backup</strong> (or press{' '}
-                <code>⌘S</code>) before closing.
+                automatic permanent saving on your Mac, use the hosted web link, open{' '}
+                <code>index.html</code> in <strong>Google Chrome</strong>, or click{' '}
+                <strong>Download Backup</strong> (or press <code>{getSaveShortcutLabel()}</code>)
+                before closing.
               </span>
             </div>
             <div className="storage-warning-actions">

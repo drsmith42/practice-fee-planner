@@ -4,9 +4,12 @@ Welcome! This dashboard brings together your **Personal Budget**, **Business Bud
 
 ---
 
-## 1. Opening the App & One-Time Setup on Your Mac
+## 1. Opening the App & Quick Setup (Mac & Windows)
 
-1. Double-click **`Open Financial Wellness Dashboard.webloc`** (or bookmark **`https://drsmith42.github.io/practice-fee-planner/`** in **Safari** or **Google Chrome**).
+Works seamlessly on **Windows and Mac** in **Chrome, Edge, Brave, Arc, Safari, and Firefox**:
+
+1. Open **`https://drsmith42.github.io/practice-fee-planner/`** in your browser — or double-click **`Open Financial Wellness Dashboard.html`** (works on Windows & Mac) or **`Open Financial Wellness Dashboard.webloc`** (Mac shortcut).
+   - *Optional:* Bookmark the link, or in **Chrome / Edge / Brave / Arc**, use **Install App** (the install icon in the address bar) to pin it as a standalone desktop window!
 2. **Choose how to start (first visit only):**
    - **If you have a starter or backup `.json` file:** Click **`Load Data File (.json)`** (or drag and drop your `.json` file directly onto the green banner or Welcome box) and select your file. All of your budgets, profiles, and client roster load immediately and save automatically inside your browser.
    - **If you are trying it out fresh:** Just click **`Start with Template`** (or edit any sample row) — no `.json` file is needed! Your browser automatically saves everything you type locally on your computer.
@@ -91,8 +94,8 @@ Want to test how charging at **12**, **15**, or **18 clients a week** changes th
 
 ## 7. Saving, Quick Save & Backups
 
-- Every edit, created profile, rename, and client tab change saves **immediately as you type** in your browser (`Saved · <time>` appears in the top bar) — permanently preserved across reloads and browser restarts in both **Safari** and **Google Chrome** when using the hosted link.
-- **Quick Save (`⌘S` / `Ctrl+S`)**: Immediately flushes local browser storage (or writes straight to your linked `.json` file if you linked one in Chrome).
-- **Download Portable Backup**: Click **`Backup → Download Backup (.json)`** to export a file you can keep as a backup or load on another Mac/browser.
+- Every edit, created profile, rename, row reorder, and client tab change saves **immediately as you type** in your browser (`Saved · <time>` appears in the top bar) — permanently preserved across reloads and browser restarts on both **Windows and Mac** across **Chrome, Edge, Brave, Arc, Safari, and Firefox** when using the hosted link.
+- **Quick Save (`⌘S` on Mac / `Ctrl+S` on Windows)**: Immediately flushes local browser storage (or writes straight to your linked `.json` file if you linked one via **`Backup → Link Auto-Save File (Local Disk)`** in Chrome, Edge, or Arc).
+- **Download Portable Backup**: Click **`Backup → Download Backup (.json)`** to export a file you can keep as a backup or load on another computer or browser.
 - **Restore from Backup**: Click **`Backup → Restore from Backup File`** and pick your `.json` file (older backup files upgrade automatically!).
 - **Reset Template**: Click **`Backup → Reset to Default Template`** to return to starter sample budgets.
